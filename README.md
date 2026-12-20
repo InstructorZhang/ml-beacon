@@ -34,24 +34,24 @@ make setup
 
 ## Command to run the solution
 
-Run the API locally:
+Run the API server locally:
 
 ```bash
 make run-server
 ```
 
-Run the server in a Docker:
+Alternatively, run the server in a Docker:
 
 ```bash
 make build
 make run-container
 ```
 
-The service starts on `http://0.0.0.0:8000` (or `http://localhost:8000` locally).
+The service starts on `http://0.0.0.0:8000` (or `http://127.0.0.1:8000` locally).
 
 ## How to Run Demo
 
-Either start a local server or a Docker container. Then in a new terminal, run
+Either start a local server or a server in Docker container. Then in a new terminal, run
 
 ```bash
 make run-normal
@@ -231,4 +231,4 @@ make train-model
 
 ## Evidence pack
 
-Project evidence and supporting documentation are in the [`evidence/`](./evidence/) folder, including intent, design, operations, verification, and decision notes.
+Project evidence and supporting documentation are in the `evidence/` folder, including intent, design, operations, verification, and decision notes.

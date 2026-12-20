@@ -7,19 +7,19 @@ The service is a FastAPI application that exposes fraud scoring and monitoring e
 Core components:
 
 - **API layer**: health, prediction, and monitoring routers
-  - [health.py](ml-beacon/app/api/health.py)
-  - [prediction.py](ml-beacon/app/api/prediction.py)
-  - [monitoring.py](ml-beacon/app/api/monitoring.py)
+  - [health.py](https://github.com/InstructorZhang/https://github.com/InstructorZhang/ml-beacon/blob/main/blob/main/app/api/health.py)
+  - [prediction.py](https://github.com/InstructorZhang/https://github.com/InstructorZhang/ml-beacon/blob/main/blob/main/app/api/prediction.py)
+  - [monitoring.py](https://github.com/InstructorZhang/https://github.com/InstructorZhang/ml-beacon/blob/main/blob/main/app/api/monitoring.py)
 - **Inference service**: model/preprocessor scoring and threshold classification
-via [`InferenceService`](ml-beacon/app/services/inference_service.py)
+via [`InferenceService`](https://github.com/InstructorZhang/ml-beacon/blob/main/app/services/inference_service.py)
 - **Monitoring service**: drift, quality, and optional supervised performance
-metrics via [`DriftService`](ml-beacon/app/services/drift_service.py)
+metrics via [`DriftService`](https://github.com/InstructorZhang/ml-beacon/blob/main/app/services/drift_service.py)
 - **Evaluation service**: model metadata and baseline evaluation metrics via
-[`EvaluationService`](ml-beacon/app/services/evaluation_service.py)
+[`EvaluationService`](https://github.com/InstructorZhang/ml-beacon/blob/main/app/services/evaluation_service.py)
 - **History persistence**: JSON-backed monitoring run storage via
-[`MonitoringHistoryStore`](ml-beacon/app/services/drift_service.py:35)
+[`MonitoringHistoryStore`](https://github.com/InstructorZhang/ml-beacon/blob/main/app/services/drift_service.py:35)
 - **Configuration and assets**: paths and thresholds from
-[`Settings`](ml-beacon/app/core/config.py), with model artifacts and baseline parquet loaded at startup.
+[`Settings`](https://github.com/InstructorZhang/ml-beacon/blob/main/app/core/config.py), with model artifacts and baseline parquet loaded at startup.
 
 ## Data flow
 
@@ -61,10 +61,11 @@ metrics via [`DriftService`](ml-beacon/app/services/drift_service.py)
 - **Flexible monitoring inputs vs strict label completeness**  
   Monitoring accepts unlabeled batches for drift-only checks, while enforcing all-or-none labels for supervised metrics to avoid partial-metric ambiguity.
 
-## Security and privacy considerations
+## Security and Privacy Considerations
 
-- **Input data sensitivity**  
-  Transaction payloads may contain sensitive financial fields. Deployment should enforce transport security (e.g., TLS), access controls, and request-size limits at the API boundary.
+- **Input data**  
+  The transaction data used are from a public [Kaggle dataset](https://www.kaggle.com/datasets/ealaxi/paysim1/data).
+  It is a synthetic dataset generated using a software simulator called PaySim.
 
 - **Logging hygiene**  
   Current logs include scoring and batch summaries. Avoid logging raw transaction details or identifiers.
