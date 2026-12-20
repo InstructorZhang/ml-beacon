@@ -7,9 +7,9 @@ The service is a FastAPI application that exposes fraud scoring and monitoring e
 Core components:
 
 - **API layer**: health, prediction, and monitoring routers
-  - [health.py](https://github.com/InstructorZhang/https://github.com/InstructorZhang/ml-beacon/blob/main/blob/main/app/api/health.py)
-  - [prediction.py](https://github.com/InstructorZhang/https://github.com/InstructorZhang/ml-beacon/blob/main/blob/main/app/api/prediction.py)
-  - [monitoring.py](https://github.com/InstructorZhang/https://github.com/InstructorZhang/ml-beacon/blob/main/blob/main/app/api/monitoring.py)
+  - [health.py](https://github.com/InstructorZhang/ml-beacon/blob/main/blob/main/app/api/health.py)
+  - [prediction.py](https://github.com/InstructorZhang/ml-beacon/blob/main/blob/main/app/api/prediction.py)
+  - [monitoring.py](https://github.com/InstructorZhang/ml-beacon/blob/main/blob/main/app/api/monitoring.py)
 - **Inference service**: model/preprocessor scoring and threshold classification
 via [`InferenceService`](https://github.com/InstructorZhang/ml-beacon/blob/main/app/services/inference_service.py)
 - **Monitoring service**: drift, quality, and optional supervised performance
