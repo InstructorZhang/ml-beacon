@@ -1,4 +1,3 @@
-from typing import Optional, Set
 from uuid import uuid4
 
 import structlog
@@ -14,7 +13,7 @@ logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/monitor", tags=["monitoring"])
 
 
-def _as_dict(model: object, exclude: Optional[Set[str]] = None) -> dict:
+def _as_dict(model: object, exclude: set[str] | None = None) -> dict:
     if hasattr(model, "model_dump"):
         return model.model_dump(exclude=exclude)
     return model.dict(exclude=exclude)

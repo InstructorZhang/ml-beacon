@@ -1,7 +1,4 @@
-from typing import Dict
-
 import numpy as np
-
 
 EPSILON = 1e-8
 
@@ -16,7 +13,7 @@ def _drift_level(value: float) -> str:
 
 def calculate_psi(
     reference_scores: np.ndarray, current_scores: np.ndarray, bins: int = 10
-) -> Dict[str, object]:
+) -> dict[str, object]:
     reference_scores = np.asarray(reference_scores, dtype=float)
     current_scores = np.asarray(current_scores, dtype=float)
 

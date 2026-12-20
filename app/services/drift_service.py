@@ -1,8 +1,8 @@
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional
 
 import numpy as np
 import pandas as pd
@@ -24,13 +24,15 @@ FEATURE_COLUMNS = [
 ]
 
 CSI_FEATURE_COLUMNS = [f for f in FEATURE_COLUMNS if f not in {"nameOrig", "nameDest"}]
-NUMERIC_FEATURE_COLUMNS = [f for f in FEATURE_COLUMNS if f not in {"type", "nameOrig", "nameDest"}]
+NUMERIC_FEATURE_COLUMNS = [
+    f for f in FEATURE_COLUMNS if f not in {"type", "nameOrig", "nameDest"}
+]
 
 
 @dataclass
 class MonitoringHistoryStore:
     history_path: Path
-    _history: Dict[str, Dict[str, object]] = field(default_factory=dict)
+    _history: dict[str, dict[str, object]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         self.history_path.parent.mkdir(parents=True, exist_ok=True)
@@ -46,15 +48,15 @@ class MonitoringHistoryStore:
                 if isinstance(item, dict) and "batch_id" in item
             }
 
-    def save(self, payload: Dict[str, object]) -> Dict[str, object]:
+    def save(self, payload: dict[str, object]) -> dict[str, object]:
         self._history[payload["batch_id"]] = payload
         self._persist()
         return payload
 
-    def get(self, batch_id: str) -> Optional[Dict[str, object]]:
+    def get(self, batch_id: str) -> dict[str, object] | None:
         return self._history.get(batch_id)
 
-    def list(self) -> List[Dict[str, object]]:
+    def list(self) -> list[dict[str, object]]:
         return sorted(
             self._history.values(), key=lambda item: item["created_at"], reverse=True
         )
@@ -84,7 +86,7 @@ class DriftService:
         self.reference_labels = self.reference_df["isFraud"].to_numpy(dtype=int)
         self.reference_scores = [float(score) for score in self.reference_scores]
 
-    def reference_summary(self) -> Dict[str, object]:
+    def reference_summary(self) -> dict[str, object]:
         numeric_summary = (
             self.reference_features.select_dtypes(include=[np.number])
             .describe()
@@ -101,7 +103,7 @@ class DriftService:
             ).columns
         }
         return {
-            "rows": int(len(self.reference_df)),
+            "rows": len(self.reference_df),
             "fraud_rate": float(np.mean(self.reference_labels)),
             "feature_columns": FEATURE_COLUMNS,
             "numeric_summary": numeric_summary,
@@ -110,11 +112,11 @@ class DriftService:
 
     def run(
         self,
-        batch_records: Iterable[Dict[str, object]],
-        batch_scores: List[float],
-        actual_labels: Optional[List[int]] = None,
+        batch_records: Iterable[dict[str, object]],
+        batch_scores: list[float],
+        actual_labels: list[int] | None = None,
         score_threshold: float = 0.5,
-    ) -> Dict[str, object]:
+    ) -> dict[str, object]:
         """
         Run drift monitoring on a batch of transactions.
 
@@ -135,8 +137,8 @@ class DriftService:
         )
         csi = calculate_csi(self.reference_features, current_df, CSI_FEATURE_COLUMNS)
 
-        payload: Dict[str, object] = {
-            "sample_size": int(len(current_df)),
+        payload: dict[str, object] = {
+            "sample_size": len(current_df),
             "psi": psi,
             "csi": csi,
         }

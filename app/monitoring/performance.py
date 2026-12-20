@@ -1,16 +1,20 @@
-from typing import Dict, Optional, Union
-
 import numpy as np
-from sklearn.metrics import average_precision_score, f1_score, precision_score, recall_score, roc_auc_score
+from sklearn.metrics import (
+    average_precision_score,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 
 
 def calculate_performance(
     y_true: np.ndarray,
     y_score: np.ndarray,
     threshold: float = 0.5,
-) -> Dict[str, Union[float, Optional[float]]]:
+) -> dict[str, float | None]:
     y_pred = (y_score >= threshold).astype(int)
-    metrics: Dict[str, Union[float, Optional[float]]] = {
+    metrics: dict[str, float | None] = {
         "precision": float(precision_score(y_true, y_pred, zero_division=0)),
         "recall": float(recall_score(y_true, y_pred, zero_division=0)),
         "f1": float(f1_score(y_true, y_pred, zero_division=0)),

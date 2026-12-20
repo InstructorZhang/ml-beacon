@@ -1,4 +1,4 @@
-from typing import Dict, Iterable
+from collections.abc import Iterable
 
 import numpy as np
 import pandas as pd
@@ -46,8 +46,10 @@ def _categorical_csi(reference: pd.Series, current: pd.Series) -> float:
     return float(csi)
 
 
-def calculate_csi(reference_df: pd.DataFrame, current_df: pd.DataFrame, feature_columns: Iterable[str]) -> Dict[str, object]:
-    per_feature: Dict[str, Dict[str, object]] = {}
+def calculate_csi(
+    reference_df: pd.DataFrame, current_df: pd.DataFrame, feature_columns: Iterable[str]
+) -> dict[str, object]:
+    per_feature: dict[str, dict[str, object]] = {}
     csi_values = []
 
     for feature in feature_columns:
@@ -62,7 +64,11 @@ def calculate_csi(reference_df: pd.DataFrame, current_df: pd.DataFrame, feature_
         csi_values.append(csi)
 
     avg_csi = float(np.mean(csi_values)) if csi_values else 0.0
-    max_feature = max(per_feature.items(), key=lambda item: item[1]["value"])[0] if per_feature else None
+    max_feature = (
+        max(per_feature.items(), key=lambda item: item[1]["value"])[0]
+        if per_feature
+        else None
+    )
     return {
         "average_value": avg_csi,
         "max_feature": max_feature,
