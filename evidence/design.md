@@ -87,3 +87,119 @@ metrics via [`DriftService`](ml-beacon/app/services/drift_service.py)
 - **Structlog + standard logging** for structured operational logging.
 - **Joblib-loaded artifacts** for model and preprocessing components.
 - **JSON file persistence** for monitoring run history in local deployments.
+
+## Proposed Monitoring Service Flowchart in AWS
+
+```
+================================================================================
+                        SHARED ARTIFACT & DATA LAYER
+================================================================================
+  [Amazon ECR]  : Training, Monitoring, & Inference Docker Images (versioned)
+  [Amazon S3]   : Raw/Labeled Fraud Data, Batch I/O, Model Artifacts,
+                  Endpoint Data Capture, Drift/Quality Reports, Ground-Truth Labels
+  [CloudWatch]  : Logs, Endpoint Metrics, Custom Drift/Quality Metrics, Alarms
+  [Amazon SNS]  : Alerts & Status Notifications (Email, Slack/Webhook, PagerDuty)
+
+================================================================================
+  FLOW 1: REAL-TIME FRAUD SCORING & TRAFFIC CAPTURE
+================================================================================
+  [Client / App / Payment or Auth Service]
+       │
+       │  (1) Synchronous HTTPS score request (sub-second)
+       ▼
+  [SageMaker Real-Time Endpoint] ◄── pulls model artifact (S3) & image (ECR)
+       │       │
+       │       ├──► (2) Returns fraud score / decision to caller
+       │       │
+       │       └──► (3) Data Capture enabled: logs requests & predictions ──► [S3: Captured Data]
+       ▼
+  [CloudWatch Logs & Metrics] (latency, invocations, 4xx/5xx)
+
+
+================================================================================
+  FLOW 2: SCHEDULED / OFFLINE BATCH SCORING (BATCH TRANSFORM)
+================================================================================
+  [EventBridge Schedule / S3 New Batch File]
+       │
+       │  (1) Triggers batch scoring job
+       ▼
+  [Orchestrator Lambda]
+       │
+       │  (2) Calls CreateTransformJob (input S3 prefix, model/container)
+       ▼
+  [SageMaker Batch Transform Job] ◄── pulls model artifact (S3) & image (ECR)
+       │       │
+       │       ├──► (3) Reads bulk records from [S3: Batch Input]
+       │       │
+       │       └──► (4) Writes bulk predictions to [S3: Batch Output]
+       │
+       └──► (5) Emits Job State Change event ──► [EventBridge] ──► [Lambda] ──► [SNS]
+
+
+================================================================================
+  FLOW 3: MODEL MONITORING (SAGE­MAKER PROCESSING JOB)
+================================================================================
+  [EventBridge Schedule (e.g., Hourly/Daily)]
+       │
+       │  (1) Triggers monitoring check
+       ▼
+  [Monitoring Lambda]
+       │
+       │  (2) Starts CreateProcessingJob with baseline, captured/batch data,
+       │      and delayed ground-truth labels (chargebacks / analyst reviews)
+       ▼
+  [SageMaker Processing Job] ◄── pulls monitoring container image from [Amazon ECR]
+       │       │
+       │       ├──► (3) Reads Baseline + Captured/Batch Data + Ground Truth [S3]
+       │       │
+       │       ├──► (4) Calculates data drift, prediction drift, & quality metrics
+       │       │         (e.g., PSI/KL, precision, recall, AUC)
+       │       │
+       │       └──► (5) Writes drift/quality report & metrics JSON ──► [S3: Monitoring Reports]
+       │
+       ├──► (6) Publishes custom metrics ──► [Amazon CloudWatch]
+       │                                          │
+       │                                          └──► (7) Drift/Quality threshold breached?
+       │                                                     │
+       │                                                     ▼
+       └──► (8) Emits Processing State Change ──────► [Amazon EventBridge]
+                                                             │
+                       ┌─────────────────────────────────────┴───────────────────┐
+                       ▼                                                         ▼
+            [Alert Lambda] ──► [Amazon SNS]                        [Retrain Trigger Route]
+             (Drift / Quality Alert)                                  (goes to Flow 4)
+
+
+================================================================================
+  FLOW 4: MODEL RETRAINING WORKFLOW (SAGE­MAKER TRAINING JOB)
+================================================================================
+  Triggers into [Amazon EventBridge]:
+    • New labeled dataset / manifest in [S3]
+    • Drift / quality alarm from Flow 3 ([CloudWatch] / [EventBridge])
+       │
+       ▼
+  [Retrain Orchestrator Lambda]
+       │  (1) Validates new labeled data in S3, checks no duplicate job running,
+       │      selects ECR training image URI & hyperparameters
+       │
+       │  (2) Calls CreateTrainingJob
+       ▼
+  [SageMaker Training Job] ◄── pulls training image from [ECR]
+       │       │
+       │       ├──► (3) Reads updated train/validation datasets ──► [S3: Training Data]
+       │       │
+       │       └──► (4) Writes new trained model ──► [S3: Model Artifacts]
+       │
+       └──► (5) Emits Training Job State Change (Completed / Failed / Stopped)
+               │
+               ▼
+        [Amazon EventBridge]
+               │
+               ▼
+        [Completion / Promotion Lambda]
+               │
+               ├──► (6) Publishes job status, metrics, & S3 model URI ──► [SNS]
+               │
+               └──► (7) Optional: Updates SageMaker Endpoint config (Real-Time)
+                         and/or points next Batch Transform job to new model
+```
