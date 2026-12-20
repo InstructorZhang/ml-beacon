@@ -6,7 +6,7 @@ PYTEST := $(VENV_DIR)/bin/pytest
 IMAGE_NAME ?= fraud-scoring-model-monitor:latest
 CONTAINER_NAME ?= fraud-scoring-model-monitor
 
-.PHONY: setup run-server test build run-container clean
+.PHONY: setup train-model run-server test build run-container clean
 
 setup: $(VENV_DIR)/.deps
 
@@ -17,6 +17,9 @@ $(VENV_DIR)/.deps: requirements.txt | $(VENV_DIR)/bin/python
 	$(PIP) install --upgrade pip
 	$(PIP) install -r requirements.txt
 	touch $(VENV_DIR)/.deps
+
+train-model: setup
+	$(PYTHON) training/train.py
 
 run-server: setup
 	$(UVICORN) app.main:app --host 0.0.0.0 --port 8000 --reload
