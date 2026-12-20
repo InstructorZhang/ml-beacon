@@ -1,6 +1,6 @@
 ## Tests Running 
 
-How to run tests: `pytest tests`
+How to run tests: `make test`
 
 Tests result:
 
