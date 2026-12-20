@@ -7,9 +7,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from app.monitoring.auc import calculate_auc
 from app.monitoring.csi import calculate_csi
+from app.monitoring.data_quality import calculate_data_quality
+from app.monitoring.f1_score import calculate_f1_score
+from app.monitoring.ks_score import calculate_ks_score
+from app.monitoring.kurtosis import calculate_kurtosis
 from app.monitoring.performance import calculate_performance
 from app.monitoring.psi import calculate_psi
+from app.monitoring.skewness import calculate_skewness
 
 FEATURE_COLUMNS = [
     "step",
@@ -141,17 +147,36 @@ class DriftService:
             "sample_size": len(current_df),
             "psi": psi,
             "csi": csi,
+            "data_quality": calculate_data_quality(current_df, FEATURE_COLUMNS),
+            "kurtosis": calculate_kurtosis(current_df, NUMERIC_FEATURE_COLUMNS),
+            "skewness": calculate_skewness(current_df, NUMERIC_FEATURE_COLUMNS),
         }
 
         if actual_labels is not None:
             labels_array = np.asarray(actual_labels, dtype=int)
             scores_array = np.asarray(batch_scores, dtype=float)
+            payload["auc"] = calculate_auc(
+                labels_array,
+                scores_array,
+            )
+            payload["f1_score"] = calculate_f1_score(
+                labels_array,
+                scores_array,
+                threshold=score_threshold,
+            )
+            payload["ks_score"] = calculate_ks_score(
+                labels_array,
+                scores_array,
+            )
             payload["performance"] = calculate_performance(
                 labels_array,
                 scores_array,
                 threshold=score_threshold,
             )
         else:
+            payload["auc"] = None
+            payload["f1_score"] = None
+            payload["ks_score"] = None
             payload["performance"] = None
         return payload
 
@@ -165,5 +190,11 @@ class DriftService:
             "sample_size": metrics_payload["sample_size"],
             "psi": metrics_payload["psi"],
             "csi": metrics_payload["csi"],
+            "auc": metrics_payload["auc"],
+            "f1_score": metrics_payload["f1_score"],
+            "data_quality": metrics_payload["data_quality"],
+            "ks_score": metrics_payload["ks_score"],
+            "kurtosis": metrics_payload["kurtosis"],
+            "skewness": metrics_payload["skewness"],
             "performance": metrics_payload["performance"],
         }
